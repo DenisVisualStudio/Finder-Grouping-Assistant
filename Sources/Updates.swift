@@ -13,7 +13,7 @@ struct ReleaseInfo: Decodable {
 /// requested; no rules, paths or device details are sent.
 final class UpdateChecker {
     static let shared = UpdateChecker()
-    static let feed = URL(string: "https://github.com/myyccccc/Finder-Grouping-Assistant/releases/latest/download/finder-latest.json")!
+    static let feed = URL(string: "https://github.com/DenisVisualStudio/Finder-Grouping-Assistant/releases/latest/download/finder-latest.json")!
     private let lastCheckKey = "SoftwareUpdate.lastCheck"
     private let notifiedBuildKey = "SoftwareUpdate.notifiedBuild"
     private var timer: Timer?

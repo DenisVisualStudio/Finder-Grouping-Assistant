@@ -10,7 +10,7 @@ A tiny menu bar app that makes every Finder window use the grouping and sorting 
 
 ## Download
 
-**[Download the latest version](https://github.com/myyccccc/Finder-Grouping-Assistant/releases/latest/download/FinderGroupingAssistant.dmg)** — free. Signed with Developer ID and notarized by Apple. macOS 13 or later, Apple silicon and Intel.
+**[Download the latest version](https://github.com/DenisVisualStudio/Finder-Grouping-Assistant/releases/latest/download/FinderGroupingAssistant.dmg)** — free. Signed with Developer ID and notarized by Apple. macOS 13 or later, Apple silicon and Intel.
 
 1. Open the DMG and drag the app to Applications.
 2. Click the folder icon in the menu bar (on newer macOS it may be inside the `•••` menu bar overflow).

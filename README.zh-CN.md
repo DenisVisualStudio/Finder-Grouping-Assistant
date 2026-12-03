@@ -10,7 +10,7 @@
 
 ## 下载
 
-**[下载最新版](https://github.com/myyccccc/Finder-Grouping-Assistant/releases/latest/download/FinderGroupingAssistant.dmg)**，免费。已用 Developer ID 签名并通过 Apple 公证。需要 macOS 13 或更新版本，支持 Apple 芯片和 Intel。
+**[下载最新版](https://github.com/DenisVisualStudio/Finder-Grouping-Assistant/releases/latest/download/FinderGroupingAssistant.dmg)**，免费。已用 Developer ID 签名并通过 Apple 公证。需要 macOS 13 或更新版本，支持 Apple 芯片和 Intel。
 
 1. 打开 DMG，把 App 拖进「应用程序」。
 2. 点菜单栏的文件夹图标（新版 macOS 可能收在菜单栏的 `•••` 里）。
