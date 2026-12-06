@@ -18,6 +18,12 @@ Finder 的「显示选项」是按文件夹记的，「用作默认」经常不�
 2. 点菜单栏的文件夹图标（新版 macOS 可能收在菜单栏的 `•••` 里）。
 3. 按提示允许「辅助功能」和「自动化」。
 
+也可以用 Homebrew 安装：
+
+```sh
+brew install --cask DenisVisualStudio/tap/finder-grouping-assistant
+```
+
 ## 功能
 
 - 分组依据、组内排序，应用到所有 Finder 窗口（本机和外接设备）。

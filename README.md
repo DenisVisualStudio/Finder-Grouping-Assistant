@@ -18,6 +18,12 @@ Finder remembers View Options per folder, so "Use as Defaults" never quite stick
 2. Click the folder icon in the menu bar (on newer macOS it may be inside the `•••` menu bar overflow).
 3. Allow Accessibility and Automation when asked.
 
+Or with Homebrew:
+
+```sh
+brew install --cask DenisVisualStudio/tap/finder-grouping-assistant
+```
+
 ## What it does
 
 - Group by and sort within groups, applied to every Finder window, on internal and external drives.
