@@ -103,6 +103,20 @@ enum FinderScripts {
         tell application "Finder" to activate
     end timeout
     """
+    /// The same safety checks as `apply`, without touching any menu.
+    static func precheck(url: String, windowID: String) -> String {
+        guardUI + """
+
+        with timeout of 3 seconds
+            tell application "Finder"
+                if (count of Finder windows) is 0 then return {"skip", "s11"}
+                if (URL of target of front Finder window) is not \(quoted(url)) then return {"skip", "s12"}
+                if (id of front Finder window as text) is not \(quoted(windowID)) then return {"skip", "s13"}
+            end tell
+        end timeout
+        return {"ok"}
+        """
+    }
     static func apply(url: String, windowID: String, groups: [String], sorts: [String], hide: Bool) -> String {
         guardUI + """
 
@@ -431,6 +445,7 @@ final class AppModel: ObservableObject {
     @Published var preferences: Preferences {
         didSet {
             L.language = preferences.language
+            if oldValue.deleteKeyTrashes != preferences.deleteKeyTrashes { DeleteKeyTrash.shared.setEnabled(preferences.deleteKeyTrashes) }
             if oldValue.language != preferences.language {
                 AppDelegate.shared?.updateMenu()
             }
@@ -978,10 +993,28 @@ final class AppModel: ObservableObject {
             let appliedGrouping = FinderViewSupport.grouping(rule.grouping, in: view)
             // Show the groups right away; the menu pass below then checks the sort order and records
             // the original layout. A folder grouped here started with no groups.
-            let groupedByShortcut = view == "icon view" && FinderGroupExpander.groupNow(appliedGrouping)
-            if groupedByShortcut, CommandLine.arguments.contains("--diagnostics") { print("grouped by shortcut", path) }
-            let source = FinderScripts.apply(url: urlString, windowID: windowID, groups: appliedGrouping.menuNames, sorts: rule.sorting.menuNames, hide: shouldHide)
-            let result = ScriptRunner.run(source)
+            // Preferred: press the View menu's items in the background, never opening the menu.
+            // The menu-driven script below is only the fallback when that is not possible.
+            var groupedByShortcut = false
+            var result: Result<NSAppleEventDescriptor, ScriptFailure>
+            let check = ScriptRunner.run(FinderScripts.precheck(url: urlString, windowID: windowID))
+            if CommandLine.arguments.contains("--diagnostics") { print("precheck", check) }
+            if case .success(let ready) = check, ready.atIndex(1)?.stringValue == "ok",
+               let quiet = FinderGroupExpander.applyQuietly(grouping: appliedGrouping, sorting: rule.sorting) {
+                if CommandLine.arguments.contains("--diagnostics") { print("applied quietly", path, quiet) }
+                if shouldHide { _ = ScriptRunner.run(FinderScripts.keepHidden) }
+                let reply = NSAppleEventDescriptor.list()
+                for (index, text) in [quiet.changed || shouldHide ? "ok" : "unchanged", quiet.oldGroup, quiet.oldSort].enumerated() {
+                    reply.insert(NSAppleEventDescriptor(string: text), at: index + 1)
+                }
+                result = .success(reply)
+            } else if case .success(let ready) = check, ready.atIndex(1)?.stringValue != "ok" {
+                result = check
+            } else {
+                groupedByShortcut = view == "icon view" && FinderGroupExpander.groupNow(appliedGrouping)
+                if groupedByShortcut, CommandLine.arguments.contains("--diagnostics") { print("grouped by shortcut", path) }
+                result = ScriptRunner.run(FinderScripts.apply(url: urlString, windowID: windowID, groups: appliedGrouping.menuNames, sorts: rule.sorting.menuNames, hide: shouldHide))
+            }
             DispatchQueue.main.async {
                 guard let self = self else { return }
                 self.busy = false

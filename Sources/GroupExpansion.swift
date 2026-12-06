@@ -156,6 +156,109 @@ enum FinderGroupExpander {
         if diagnostics { print("group: view still ungrouped") }
         return false
     }
+    struct QuietResult { var changed: Bool; var oldGroup: String; var oldSort: String }
+    /// Sets Group By and Sort By by pressing Finder's own View menu items through accessibility,
+    /// without ever opening the menu: while Finder is in front its menu items carry current
+    /// checkmarks, so nothing has to be shown to read them. Returns nil when the items cannot be
+    /// found (another language, a view without these menus), and the caller falls back.
+    static func applyQuietly(grouping: Grouping, sorting: Sorting) -> QuietResult? {
+        guard NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.finder",
+              let finder = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first else { return nil }
+        let app = AXUIElementCreateApplication(finder.processIdentifier)
+        AXUIElementSetMessagingTimeout(app, 0.5)
+        guard var items = viewMenuItems(app) else { return nil }
+        func isMarked(_ item: AXUIElement) -> Bool { !((value(of: item, "AXMenuItemMarkChar") as String?) ?? "").isEmpty }
+        func title(_ item: AXUIElement) -> String { value(of: item, kAXTitleAttribute) ?? "" }
+        func children(_ item: AXUIElement) -> [AXUIElement]? {
+            guard let submenu = (value(item, kAXChildrenAttribute) as? [AXUIElement])?.first else { return nil }
+            return value(submenu, kAXChildrenAttribute) as? [AXUIElement]
+        }
+        // A submenu is told by its items' key equivalents: ⌃⌘ digits group, ⌃⌥⌘ digits sort.
+        func submenu(modifiers: Int) -> [AXUIElement]? {
+            items.lazy.compactMap { children($0) }.first { $0.contains { shortcut(of: $0)?.1 == modifiers } }
+        }
+        func pick(_ list: [AXUIElement], digit: String?, modifiers: Int, names: [String]) -> AXUIElement? {
+            if let digit, let item = list.first(where: { shortcut(of: $0).map { $0 == (digit, modifiers) } ?? false }) { return item }
+            return list.first { names.contains(title($0)) }
+        }
+        func press(_ item: AXUIElement) -> Bool {
+            guard (value(of: item, kAXEnabledAttribute) as Bool?) != false else { return false }
+            return AXUIElementPerformAction(item, kAXPressAction as CFString) == .success
+        }
+        let diagnostics = CommandLine.arguments.contains("--diagnostics")
+        guard let useGroups = items.first(where: { shortcut(of: $0).map { $0 == ("0", 4) } ?? false }) else {
+            if diagnostics { print("quiet: no Use Groups item") }
+            return nil
+        }
+        var changed = false
+        let grouped = isMarked(useGroups)
+        var oldGroup = grouped ? "" : "None"
+        if grouping == .none {
+            if grouped { guard press(useGroups) else { return nil }; changed = true }
+        } else {
+            if !grouped {
+                guard press(useGroups) else { return nil }
+                changed = true
+                // Finder rebuilds the View menu once the view is grouped.
+                var ready = false
+                for _ in 0..<12 {
+                    usleep(60_000)
+                    if let fresh = viewMenuItems(app) { items = fresh; if submenu(modifiers: 4) != nil { ready = true; break } }
+                }
+                if !ready {
+                    // Finder refreshes the View menu only when it is opened, so its items are not
+                    // there yet. Its own shortcuts reach the same items without showing the menu.
+                    guard let groupDigit = shortcutDigit(for: grouping), let sortDigit = shortcutDigit(for: sorting.grouping),
+                          sendShortcut(digit: groupDigit, option: false, to: finder.processIdentifier),
+                          sendShortcut(digit: sortDigit, option: true, to: finder.processIdentifier) else {
+                        if diagnostics { print("quiet: menu not rebuilt, no shortcut") }
+                        return nil
+                    }
+                    return QuietResult(changed: true, oldGroup: "None", oldSort: "")
+                }
+            }
+            guard let groupMenu = submenu(modifiers: 4),
+                  let wanted = pick(groupMenu, digit: shortcutDigit(for: grouping), modifiers: 4, names: grouping.menuNames) else {
+                if diagnostics { print("quiet: no Group By item", submenu(modifiers: 4) != nil) }
+                return nil
+            }
+            if grouped { oldGroup = groupMenu.first(where: isMarked).map(title) ?? "" }
+            if !isMarked(wanted) { guard press(wanted) else { return nil }; changed = true }
+        }
+        if changed, let fresh = viewMenuItems(app) { items = fresh }
+        guard let sortMenu = submenu(modifiers: 6),
+              let sortItem = pick(sortMenu, digit: shortcutDigit(for: sorting.grouping), modifiers: 6, names: sorting.menuNames) else {
+            return changed ? QuietResult(changed: true, oldGroup: oldGroup, oldSort: "") : nil
+        }
+        let oldSort = sortMenu.first(where: isMarked).map(title) ?? ""
+        if !isMarked(sortItem) { guard press(sortItem) else { return nil }; changed = true }
+        return QuietResult(changed: changed, oldGroup: oldGroup, oldSort: oldSort)
+    }
+    private static let digitKeyCodes: [String: CGKeyCode] = ["0": 29, "1": 18, "2": 19, "3": 20, "4": 21, "5": 23, "6": 22, "7": 26, "8": 28, "9": 25]
+    /// Sends ⌃⌘digit (Group By) or ⌃⌥⌘digit (Sort By) to Finder only, not to whatever is in front.
+    private static func sendShortcut(digit: String, option: Bool, to pid: pid_t) -> Bool {
+        guard let code = digitKeyCodes[digit], let source = CGEventSource(stateID: .privateState),
+              let down = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: true),
+              let up = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: false) else { return false }
+        var flags: CGEventFlags = [.maskCommand, .maskControl]
+        if option { flags.insert(.maskAlternate) }
+        down.flags = flags; up.flags = flags
+        down.postToPid(pid); up.postToPid(pid)
+        usleep(120_000)
+        return true
+    }
+    /// The items of Finder's View menu: the menu holding "as Icons" (⌘1).
+    private static func viewMenuItems(_ app: AXUIElement) -> [AXUIElement]? {
+        guard let bar = element(app, kAXMenuBarAttribute),
+              let titles = value(bar, kAXChildrenAttribute) as? [AXUIElement] else { return nil }
+        for title in titles {
+            guard let menu = (value(title, kAXChildrenAttribute) as? [AXUIElement])?.first,
+                  let items = value(menu, kAXChildrenAttribute) as? [AXUIElement],
+                  items.contains(where: { shortcut(of: $0).map { $0 == ("1", 0) } ?? false }) else { continue }
+            return items
+        }
+        return nil
+    }
     /// Presses the enabled item of Finder's View menu whose key equivalent is ⌃⌘ + `key`.
     private static func pressMenuItem(_ app: AXUIElement, key: String) -> Bool {
         guard let bar = element(app, kAXMenuBarAttribute),

@@ -6,6 +6,8 @@ A tiny menu bar app that makes every Finder window use the grouping and sorting 
 
 <img src="docs/hero.png" alt="Every Finder window, sorted automatically">
 
+Finder remembers View Options per folder, so "Use as Defaults" never quite sticks: new folders, USB drives and SD cards keep opening ungrouped and unsorted. Finder Grouping Assistant fixes that quietly in the background.
+
 <img src="docs/panel.png" width="340" alt="Finder Grouping Assistant panel">
 
 ## Download
@@ -21,8 +23,10 @@ A tiny menu bar app that makes every Finder window use the grouping and sorting 
 - Group by and sort within groups, applied to every Finder window, on internal and external drives.
 - Window view (icon / list / columns) and icon size.
 - Groups in icon view are expanded automatically.
+- Works in the background: no menus flash open while it applies your settings.
+- Optional: press Delete (no ⌘ needed) to move the selection to the Trash, like on Windows. Undo with ⌘Z. Off while renaming or typing.
 - Optional: always keep hidden files hidden.
-- Never moves, renames or deletes files. Everything stays on your Mac; the only network request is the update check.
+- Never moves, renames or deletes files on its own. Everything stays on your Mac; the only network request is the update check.
 
 ## Build
 
@@ -31,6 +35,10 @@ FINDER_SIGN_IDENTITY='Developer ID Application: …' ./build.sh /path/to/output
 ```
 
 `build.sh` builds a universal binary and runs the built-in self-tests. Without `FINDER_SIGN_IDENTITY` it signs ad hoc.
+
+## Like it?
+
+If it saves you a few clicks every day, a ⭐ helps other Mac users find it. Bug reports and ideas are welcome in [Issues](https://github.com/DenisVisualStudio/Finder-Grouping-Assistant/issues).
 
 ## License
 

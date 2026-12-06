@@ -102,9 +102,11 @@ struct Preferences: Codable, Equatable {
     var alwaysIconView: Bool { viewStyle == .icon }
     /// Icon size for icon-view windows; nil leaves Finder's own size alone.
     var iconSize: Int?
+    /// The Delete key alone moves Finder's selection to the Trash.
+    var deleteKeyTrashes = true
     static let iconSizeRange = 16...512
     init() {}
-    enum CodingKeys: String, CodingKey { case updateFrequency, grouping, sorting, internalEnabled, externalEnabled, hideOnNavigation, appearance, language, engineEnabled, hasCompletedSetup, rules, alwaysIconView, viewStyle, iconSize }
+    enum CodingKeys: String, CodingKey { case updateFrequency, grouping, sorting, internalEnabled, externalEnabled, hideOnNavigation, appearance, language, engineEnabled, hasCompletedSetup, rules, alwaysIconView, viewStyle, iconSize, deleteKeyTrashes }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         grouping = try c.decodeIfPresent(Grouping.self, forKey: .grouping) ?? .kind
@@ -122,6 +124,7 @@ struct Preferences: Codable, Equatable {
         // Versions before the view picker only stored whether icons were enforced.
         let legacyIcons = (try? c.decodeIfPresent(Bool.self, forKey: .alwaysIconView)) ?? true
         viewStyle = (try? c.decodeIfPresent(ViewStyle.self, forKey: .viewStyle)) ?? (legacyIcons ? .icon : .keep)
+        deleteKeyTrashes = (try? c.decodeIfPresent(Bool.self, forKey: .deleteKeyTrashes)) ?? true
         iconSize = (try? c.decodeIfPresent(Int.self, forKey: .iconSize)).flatMap { $0 }.map { min(max($0, Self.iconSizeRange.lowerBound), Self.iconSizeRange.upperBound) }
     }
     func encode(to encoder: Encoder) throws {
@@ -135,6 +138,7 @@ struct Preferences: Codable, Equatable {
         // Kept so an older version reading this file still knows whether icons were enforced.
         try c.encode(alwaysIconView, forKey: .alwaysIconView)
         try c.encodeIfPresent(iconSize, forKey: .iconSize)
+        try c.encode(deleteKeyTrashes, forKey: .deleteKeyTrashes)
     }
 }
 

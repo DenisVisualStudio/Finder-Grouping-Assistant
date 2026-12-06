@@ -63,6 +63,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         statusItem?.button?.target = self
         statusItem?.button?.action = #selector(togglePopover)
         updateMenu()
+        DeleteKeyTrash.shared.setEnabled(model.preferences.deleteKeyTrashes)
+        // Accessibility may be granted after launch; pick the key up then.
+        Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak model] _ in
+            guard let model, model.preferences.deleteKeyTrashes, !DeleteKeyTrash.shared.isRunning else { return }
+            DeleteKeyTrash.shared.setEnabled(true)
+        }
         if CommandLine.arguments.contains("--diagnostics") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
                 let item = self?.statusItem

@@ -6,6 +6,8 @@
 
 <img src="docs/hero.png" alt="每个 Finder 窗口自动分组排序">
 
+Finder 的「显示选项」是按文件夹记的，「用作默认」经常不管用：新文件夹、U 盘、SD 卡打开还是不分组、不排序。Finder 分组助手在后台悄悄帮你改好。
+
 <img src="docs/panel.png" width="340" alt="Finder 分组助手面板">
 
 ## 下载
@@ -21,14 +23,20 @@
 - 分组依据、组内排序，应用到所有 Finder 窗口（本机和外接设备）。
 - 窗口视图（图标 / 列表 / 分栏）和图标大小。
 - 图标视图里的分组自动展开。
+- 在后台应用设置，不会弹出菜单。
+- 可选：直接按 Delete（不用 ⌘）把选中的文件移到废纸篓，和 Windows 一样，⌘Z 可撤销；重命名、打字时不受影响。
 - 可选：始终不显示隐藏文件。
-- 不移动、不改名、不删除任何文件。数据只存在本机，唯一的网络请求是检查更新。
+- 不会自己移动、改名或删除任何文件。数据只存在本机，唯一的网络请求是检查更新。
 
 ## 构建
 
 ```sh
 FINDER_SIGN_IDENTITY='Developer ID Application: …' ./build.sh /path/to/output
 ```
+
+## 喜欢的话
+
+如果它每天帮你省了几下点击，点个 ⭐ 能让更多 Mac 用户找到它。问题和建议欢迎发到 [Issues](https://github.com/DenisVisualStudio/Finder-Grouping-Assistant/issues)。
 
 ## 许可
 

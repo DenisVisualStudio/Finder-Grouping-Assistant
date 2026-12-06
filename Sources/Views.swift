@@ -529,6 +529,7 @@ struct SettingsMenu: View {
                 Text(L.t("深色")).tag("dark")
             }
             Toggle(L.t("始终不显示隐藏文件"), isOn: $model.preferences.hideOnNavigation)
+            Toggle(L.t("按 Delete 键移到废纸篓"), isOn: $model.preferences.deleteKeyTrashes)
             Divider()
             Button(L.t("检查权限")) { model.showPermissionSetup() }
             Menu(L.t("预先分组")) {
